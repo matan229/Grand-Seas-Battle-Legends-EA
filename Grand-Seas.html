@@ -1,0 +1,423 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Grand Seas • Battle Legends</title>
+<style>
+*{box-sizing:border-box;touch-action:manipulation}body{margin:0;background:#081626;color:#fff2cd;font:15px system-ui;user-select:none;overflow:hidden}canvas#sea{position:fixed;width:100%;height:100%;image-rendering:pixelated;touch-action:none}#ui{position:fixed;inset:0;pointer-events:none}button,input,select,.panel,.veil,.pad{pointer-events:auto}button,select{background:linear-gradient(#183952,#091a31);color:#fff0c1;border:1px solid #bc9555;padding:11px 15px;cursor:pointer;font:bold 15px Georgia;box-shadow:inset 0 0 0 3px #09162880,0 3px 6px #0005;border-radius:5px}button:hover,.chosen{border-color:#ffdb72;filter:brightness(1.25);box-shadow:0 0 14px #ffbd4844}button:disabled{opacity:.55;cursor:default}button:active{transform:translateY(2px)}.gold{color:#291704;background:linear-gradient(#ffe89a,#f5b446 70%,#d89234);border-color:#ffe7a3;box-shadow:inset 0 0 0 3px #a26725,0 4px 0 #592e18,0 0 22px #ffbe4244}
+header,footer,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{position:absolute;top:0;width:100%;padding:18px 3%;background:linear-gradient(#03132bea,transparent)}header b,.tag{background:#08182ee8;border:1px solid #b89154;padding:8px 15px;border-radius:5px}.push{margin-left:auto}.logo{position:absolute;top:45%;left:4%;width:48%;text-align:center;transform:translateY(-50%);filter:drop-shadow(0 4px 2px #07111c88)}h1,h2,h3{font-family:Georgia;margin:0;color:#ffdc8a}h1{font-size:7.25vw;letter-spacing:-.06em;line-height:1;color:#fff2bf;text-shadow:0 4px #b3682d,0 7px #301f23,0 0 20px #170e13;font-variant:small-caps;-webkit-text-stroke:1px #70401a}.sub{letter-spacing:.33em;font:bold 1.65vw Georgia;color:#ffdb83;text-shadow:0 2px #341627;margin:8px auto 5vh}.logo button{display:block;width:min(76%,360px);margin:14px auto;padding:14px;font-size:23px}.logo small,footer small{display:block;font:bold 11px system-ui;letter-spacing:2px;margin-top:4px;text-transform:uppercase}footer{position:absolute;bottom:0;background:linear-gradient(#102945f7,#061326);border-top:2px solid #bf9953;width:100%;padding:12px 3%;gap:0;justify-content:center}footer button{border:0;border-right:1px solid #d7bd7b44;box-shadow:none;background:none;border-radius:0;flex:1;padding:4px;font: bold 15px Georgia}footer button:last-child{border:0}canvas.art{image-rendering:pixelated;vertical-align:middle;width:36px;height:36px}footer canvas{display:block;margin:0 auto 7px}.veil{position:absolute;inset:0;display:grid;place-items:center;background:#031022a8;backdrop-filter:blur(4px);animation:appear .18s}@keyframes appear{from{opacity:0}}.panel{width:min(920px,96vw);max-height:92dvh;overflow:auto;touch-action:pan-y;background:linear-gradient(145deg,#142f49,#071426);border:2px solid #c49c58;box-shadow:0 10px 70px #0009,inset 0 0 0 4px #07192f;padding:20px;border-radius:9px}.panel *{touch-action:pan-y}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(214px,100%),1fr));gap:10px;margin:14px 0}.box{background:#041226aa;border:1px solid #385067;padding:13px;border-radius:6px;line-height:1.6}small,p{color:#bed2de}.gold small{color:#593311}p{line-height:1.5}progress{accent-color:#f8be51;width:100%;display:block}h2{font-size:28px}h3{margin:12px 0}#toast{position:fixed;top:21%;left:50%;transform:translateX(-50%);pointer-events:none;text-align:center;font-weight:bold;text-shadow:1px 2px 3px black;color:#ffdf89;background:#06142adc;border-radius:4px}.pad{position:absolute;bottom:3%;left:3%;width:112px;height:112px;border:2px solid #fff7;border-radius:50%;background:#18305266;touch-action:none}.pad i{position:absolute;left:35px;top:35px;width:38px;height:38px;border-radius:50%;background:#eee9}.touch{position:absolute;bottom:3%;right:2%;display:grid;grid-template-columns:repeat(3,48px);gap:5px}.touch button{padding:0;height:45px;touch-action:none}.ctrl{position:absolute;top:8px;right:9px}.ctrl button{padding:8px}
+@media(max-aspect-ratio:1/1){.logo{width:100%;left:0;top:41%}h1{font-size:14.5vw}.sub{font-size:3.3vw}footer{display:grid;grid-template-columns:repeat(4,1fr);padding:6px 0}footer button{font-size:12px}footer canvas.art{width:27px;height:27px}header{font-size:12px;padding:9px;gap:4px}header b,header button{padding:7px}.logo button{font-size:20px}.panel{padding:14px}}
+@media(max-height:540px){header{padding:4px 2%;font-size:11px}header b,header button{padding:4px}.logo button{padding:6px;margin:9px auto;font-size:17px}.sub{margin:4px auto 10px}footer{padding:3px}footer button{font-size:12px}footer canvas.art{width:23px;height:23px;margin-bottom:1px}}
+</style>
+<canvas id=sea></canvas><div id=ui></div><div id=toast></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),cv=$('sea'),ui=$('ui'),c=cv.getContext('2d'),TAU=Math.PI*2,{sin,cos,hypot,min,max,floor,random,atan2,abs}=Math,rand=n=>random()*n,pick=a=>a[floor(rand(a.length))],dist=(a,b)=>hypot(a.x-b.x,a.y-b.y),clamp=(v,l,h)=>max(l,min(h,v)),by=(a,b)=>atan2(b.y-a.y,b.x-a.x),mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
+let W,H,S,T=0,g=null,screenName='home',keys={},mx,my,joy=[0,0],aim=false,tid,menuArt,ctx=c;
+function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight;S=clamp(min(W/800,H/520),.71,1.65);mx=W*.75;my=H/2;c.imageSmoothingEnabled=false;menuArt=null}
+onresize=resize;resize();
+const colors=['#bec8d2','#68ef98','#54baff','#cd83ff','#ffce50','#ff516d'],rar=['Common','Uncommon','Rare','Epic','Legendary','Mythical'],stats='Strength Vitality Endurance Agility Spirit Fruit-Mastery Recovery Precision'.split(' '),spirits=['Sovereign Will','Iron Spirit','Sixth Sense'],actions='Up Left Down Right Melee Shot Skill1 Skill2 Skill3 Skill4 Ultimate Spirit Dash Stats Pause Emote'.split(' '),defaults='KeyW KeyA KeyS KeyD Mouse0 Mouse2 KeyQ KeyE KeyR KeyF KeyX KeyZ Space Tab Escape KeyT'.split(' ');
+let d={gold:0,pearls:0,xp:0,premium:false,claimed:{},quests:{},master:{},nodes:{},sp:[0,0,0],path:{},spirit:0,fruit:0,skins:{},wear:{},runs:[],records:[0,0,0,0],bind:defaults.slice(),fx:75,shake:55,music:35,sound:60,season:Math.floor(Date.now()/7776000000)};
+try{Object.assign(d,JSON.parse(localStorage.grandSeas3||'{}'))}catch{}
+function save(){try{localStorage.grandSeas3=JSON.stringify(d)}catch{toast('Storage unavailable • session only')}}
+function toast(s){clearTimeout(tid);$('toast').innerHTML=s?'<div style="padding:8px 16px">'+s+'</div>':'';tid=setTimeout(()=>toastClear(),1800)}
+function toastClear(){$('toast').innerHTML=''}
+const pool={units:[],shots:[],particles:[]},take=(k,o)=>Object.assign(pool[k].pop()||{},o),recycle=(k,a)=>{let i=0;for(let e of a)if(e.life>0)a[i++]=e;else pool[k].push(e);a.length=i};
+function unit(x,y,kind,team,hp,speed,power){return take('units',{x,y,kind,team,hp,max:hp,speed,power,life:1,r:12,a:0,cd:0,inv:0,stun:0,burn:0,slow:0,mark:0,armor:0,iron:0,sense:0,evade:0,boost:0,dash:0,slash:0,flash:0,walk:0,energy:100,cap:100,cool:Array(9).fill(0),fruit:-1,form:0,full:0,weapon:0,target:null,focus:null,wind:0,boss:0,elite:false,source:null,heal:0,ai:0,side:pick([-1,1]),shield:0,echo:0,blink:0,move:0,msg:0,skill:0,da:0})}
+function start(br=false,duo=false){
+ unlock();clearInput();let p=unit(0,0,'captain',0,120,165,16);
+ g={p,br,duo,units:[p],shots:[],particles:[],drops:[],props:[],wave:0,left:0,next:1,spawn:0,time:0,level:1,xp:0,need:36,points:0,build:Array(8).fill(0),tree:{},tokens:0,kills:0,damage:0,gold:0,zone:1280,drop:16,shake:0,stop:0,flash:0,theme:0,queue:0,bonus:0,over:false,bag:[],pending:0};
+ if(br)royale();else{p.fruit=d.fruit;terrain();wave()}
+ play()
+}
+function play(){save();clearInput();screenName='play';ui.innerHTML='<div class=ctrl>'+btn('☰',"page('Pause')")+' '+(!g.br?btn('✦ '+g.points,"page('Skill Tree')"):'')+'</div>';if(mobile)touch()}
+function clearInput(){keys={};joy=[0,0];aim=false}
+function move(u,a,l){
+ let x=u.x+cos(a)*l,y=u.y+sin(a)*l;
+ for(let b of g.props)if(b.life&&abs(b.x-x)<34&&abs(b.y-y)<34){let n=hypot(x-b.x,y-b.y),r=u.r+b.r;if(n<r){let t=atan2(y-b.y,x-b.x);x=b.x+cos(t)*r;y=b.y+sin(t)*r}}
+ let n=hypot(x,y),lim=1240-u.r;if(n>lim){x*=lim/n;y*=lim/n}u.x=x;u.y=y
+}
+function nearest(u,r=1e5){let best;for(let v of g.units)if(v.life&&v.team!=u.team){let n=dist(u,v);if(n<r){r=n;best=v}}return best}
+function effect(type,x,y,col,r,dur=.35,a=0,label=''){if(g.particles.length<650)g.particles.push(take('particles',{type,x,y,col,r,life:dur,dur,a,label}))}
+function sparks(u,col,n=9){for(let i=0;i<n*d.fx/100;i++)effect('spark',u.x,u.y,col,12+rand(39),.22+rand(.26),rand(TAU))}
+function impact(n){g.shake=max(g.shake,n*d.shake/100);if(n>6)g.stop=.045}
+function hit(v,u,n,k=0,status='',pierce=false){
+ if(!v.life||v.inv>0)return;
+ let p=g.p,hero=v===p,crit=random()<(u===p?.06+g.build[7]*.022+(!g.br&&p.fruit%7===6?F[p.fruit].pct/100:0):.06);
+ if(v.evade>0&&v.sense>0){v.evade--;v.inv=.38;effect('text',v.x,v.y,'#86faff',0,.6,0,'DODGE');return}
+ if(v.fruit>=0&&v.fruit<11&&v.blink<=0&&!pierce&&!u.iron&&!u.elite&&!u.boss){v.blink=g.br?10:6;v.inv=.26;sparks(v,F[v.fruit].col);return}
+ n*= (g.br?.68:1)*(crit?1.65:1)*(u.boost>0?1.35:1)*(u.form?1.24:1)*(v.mark?1.3:1)*(v.iron?.58:1)*(v.form?.82:1)/(1+v.armor*(u.iron?(u===p&&spNode(1,2)?.1:.42):1));
+ if(v.shield){let q=min(v.shield,n);v.shield-=q;n-=q}
+ if(n<=0)return;
+ if(u===p){g.damage+=min(n,v.hp);if(status&&!g.br)quest(8,n);if(has(0,3))p.hp=min(p.max,p.hp+n*.04)}
+ v.hp-=n;v.flash=.1;
+ if(hero||u===p)effect('text',v.x,v.y-14,hero?'#ff7663':crit?'#ffdb58':'white',crit?1:0,.58,0,Math.ceil(n)+(crit?'!':''));
+ if(status==='burn'){v.burn=2.4;v.source=u}
+ if(status==='ice')v.slow=2;
+ if(status==='stun')v.stun=v.boss?.14:g.br?.32:.83;
+ if(status==='mark')v.mark=3;
+ if(k)move(v,by(u,v),k*(v.boss?.14:1));if(hero)impact(3);
+ if(v.hp<=0){v.life=0;sparks(v,'#ffb75a',20);if(u===p){g.kills++;sound(140,.1);if(g.br)quest(4);else quest(0);if(d.wear[4])effect('ring',v.x,v.y,tint(4),44)}
+ if(!g.br&&!hero){gain(v.boss?120:v.elite?42:10,v.boss?70:v.elite?16:3);if(v.boss){impact(12);quest(5);effect('crack',v.x,v.y,'#ffd66c',260,1)}if(v.elite||v.boss||random()<.19)drop(v.x,v.y,v.boss?'fruit':v.elite?'chest':pick(['heal','buff','gear','fruit']),v.boss?4:0)}
+ else if(!hero)drop(v.x,v.y,pick(['heal','gear','fruit']))}
+}
+function shot(u,a,n,col,speed=410,r=5,status='',type='bolt',range=510){g.shots.push(take('shots',{x:u.x,y:u.y,u,a,n,col,speed,r,status,type,life:range/speed,seen:[]}))}
+function area(u,x,y,r,n,col,status='',k=14,type='ring'){effect(type,x,y,col,r,.44);for(let v of g.units)if(v.team!==u.team&&v.life&&hypot(v.x-x,v.y-y)<r+v.r)hit(v,u,n,k,status,true);for(let b of g.props)if(b.life&&hypot(b.x-x,b.y-y)<r)breakProp(b,n)}
+function fire(u,i){
+ if(!u.life||u.cool[i]>0||u.stun)return;
+ let player=u===g.p,a=u.a,b=player?g.build:Array(8).fill(0),n=u.power+u.weapon;
+ if(i<2){
+ u.cool[i]=(i?.57:.34)/(1+b[3]*.04+(player&&has(3,1)?.24:0));if(player)sound(i?510:230,.09);
+ if(i)shot(u,a,n*.87,'#ffda7e');else{
+ u.slash=.2;let r=player&&has(0,1)?97:73;
+ effect('slash',u.x,u.y,u.iron?'#ab6aff':'#fff6ba',r,.21,a);
+ for(let v of g.units)if(v.life&&v.team!==u.team&&dist(u,v)<r+v.r&&cos(by(u,v)-a)>-.12)hit(v,u,n*1.5*(1+b[0]*.1)*(u.iron?1.6:1)*(u.echo?1.4:1),13);
+ for(let z of g.props)if(z.life&&dist(u,z)<r+14&&cos(by(u,z)-a)>-.2)breakProp(z,36);
+ }return}
+ let cost=[0,0,9,14,18,22,38,18,12][i];if(u.energy<cost){if(player)toast('Low energy');return}
+ if(i===8){u.dash=.145;u.da=player&&u.move?u.dir:a;u.inv=u.sense?.48:.24;if(player&&has(4,3))u.shield=min(70,u.shield+17);u.cool[i]=player&&has(3,2)?.65:1.22;if(player&&has(3,3))area(u,u.x,u.y,89,40,'#ca9aff','mark');if(player)sound(310,.12)}
+ else if(i===7)spiritual(u,player?d.spirit:u.team%3);
+ else if(!cast(u,i-2))return;
+ u.energy-=cost
+}
+function wave(){
+ let w=++g.wave;g.theme=floor((w-1)/5)%7;g.left=min(11+w*2,110);g.spawn=0;g.next=0;
+ if(w%5===0)enemy(w%10===0?2:1);
+ toast('Wave '+w+' • '+biomes[g.theme][0]);quest(6,w);save()
+}
+function spot(rad=1140){let a=rand(TAU),l=Math.sqrt(random())*rad;return{x:cos(a)*l,y:sin(a)*l}}
+function enemy(rank=0){
+ let p=g.p,w=g.wave,o;for(let j=0;j<24;j++){let a=rand(TAU),l=335+rand(170);o={x:p.x+cos(a)*l,y:p.y+sin(a)*l};if(hypot(o.x,o.y)<1210)break}if(hypot(o.x,o.y)>1210)o={x:p.x*.55,y:p.y*.55};
+ let kind=rank===2?'lord':pick(['raider','raider','gunner',...(w>=2?['hound']:[]),...(w>=3?['brute']:[])]),u=unit(o.x,o.y,kind,1,(27+5*w)*(rank===2?13:rank?4:kind==='brute'?1.8:1),min(139,55+w*2)+(kind==='hound'?35:0),8+w*.8);
+ u.elite=rank===1;u.boss=rank===2?(w/10-1)%7+1:0;u.r=u.boss?27:rank?19:13;u.cd=.75;g.units.push(u);if(u.boss)toast(bosses[u.boss-1])
+}
+const bosses=['Admiral Rook','Cinder King','Pale Widow','Siege Marshal','Briar Witch','Sky Reaver','Dune Oracle'];
+function ai(u,dt){
+ if(g.br)return bot(u,dt);
+ let p=g.p,n=dist(p,u),a=by(u,p),gun=u.kind==='gunner',r=u.boss?114:u.kind==='brute'?73:47;
+ if(u.wind>0){u.wind-=dt;if(u.wind<=0){
+ if(gun)shot(u,u.a,u.power,'#ff604a',240);
+ else if(u.boss){let count=6+u.boss*2;for(let j=0;j<count;j++)shot(u,u.a+TAU*j/count,u.power,'#ff604a',135+u.boss*13,7,['','burn','ice','stun','mark'][u.boss%5]);area(u,u.x,u.y,r,u.power*1.6,'#ff583d','',24,'crack');if(u.boss%2===0)move(u,u.a,74)}
+ else area(u,u.x,u.y,r,u.power,'#ff604a','',8);u.cd=u.boss?1.8:gun?1.56:.84}
+ return}
+ u.a=a;if(u.cd<=0&&n<(u.boss?320:gun?300:r-3)){u.wind=u.boss?.91:gun?.58:.42;u.range=r;return}
+ if(n>(gun?205:r*.58))steer(u,a,dt)
+}
+function steer(u,a,dt){let old={x:u.x,y:u.y};if(u.ai>0&&!g.br)a+=u.side*1.17;move(u,a,u.speed*dt*(u.slow?.48:1));if(!g.br&&dist(old,u)<u.speed*dt*.45){u.ai=.48;u.side*=-1};u.walk+=dt*13}
+const F=`Flame ff732d 0 burn 01234 Cinder_Shot Fan_of_Flames Flashover Pyre_Cage Solar_Inferno
+Ice 75e4ff 1 ice 15364 Shard_Fan Cold_Snap Frost_Prison Glacial_Wall Winterfall
+Lightning ffd53d 2 stun 72814 Arc_Relay Volt_Step Thunder_Lance Spark_Fan Sky_Splitter
+Light fff499 3 mark 82079 Dawn_Ray Glint_Dash Star_Bolt Prism_Link Radiance
+Dark 9652fe 4 mark 53084 Abyss_Pull Eclipse_Pit Night_Orb Midnight_Ray Black_Horizon
+Magma ff4d25 4 burn 03154 Lava_Bomb Hot_Springs Eruption Molten_Core Caldera
+Sand ebc36d 1 ice 18329 Grit_Spray Dune_Spear Quicksand Dust_Step Sandstorm
+Smoke b1b8db 0 mark 23169 Mist_Slip Haze_Pool Smoke_Fan Fog_Guard Whiteout
+Snow e8fbff 1 ice 30794 Drift_Sleet Hailstone Flurry_Link Snow_Globe Avalanche
+Gas acee62 2 burn 38059 Vapor_Field Fume_Jet Toxic_Cloud Vacuum Poison_Sky
+Swamp 77b684 0 ice 53604 Mire_Grip Bog_Pool Reed_Guard Mud_Ball Floodplain
+Rubber f78d9f 0 stun 82614 Spring_Punch Slingshot Bounce_Back Fist_Barrage Giant_Stamp
+Quake ffeaab 4 stun 40859 Fault_Line Rock_Shot Split_Earth Afterpull Continental_Break
+Gravity c785ff 3 ice 50834 Orbit_Well Meteor_Toss Heavy_Ray Mass_Field Star_Collapse
+Control 59dfff 5 mark 35289 Surgical_Field Reposition Phase_Cut Gamma_Edge Domain
+Venom bf5eff 2 burn 01379 Fang Venom_Spray Acid_Pool Toxic_Link Plague
+Dough ffd7ae 3 ice 16024 Sticky_Fan Dough_Shield Sugar_Bomb Rolling_Pin Kneading_Fury
+String f4defe 2 mark 81579 Silk_Cut Thread_Fan Reel_In Cross_Stitch Bird_Net
+Paw ff96dc 3 stun 06254 Air_Pad Repel Soft_Step Gather_Pain Pressure_Nova
+Bomb ffb342 1 burn 02419 Fuse Blast_Jump Detonate Grenade_Fan Carpet_Blast
+Chop 9dfceb 0 mark 12864 Blade_Swarm Flying_Fist Razor_Slice Split_Guard Shatter
+Shadow 824fd4 3 mark 23759 Ghost_Walk Shade_Pit Soul_Link Night_Draw Moonless
+Magnet f85579 4 stun 51784 Iron_Pull Scrap_Spray Static_Chain Railgun Polar_Reversal
+Soul 62ffdb 5 burn 76039 Spirit_Chain Soul_Veil Wisp Lantern_Field Last_Rites
+Bloom ff99bb 1 ice 31574 Thorn_Patch Petal_Spray Vine_Snare Root_Chain Full_Bloom
+Biscuit d5964b 0 stun 61034 Crust_Guard Cracker_Shot Cookie_Bomb Crumb_Mine Bakery_Blast
+Barrier 49fac7 2 mark 64809 Glass_Shell Barrier_Burst Mirror_Beam Crystal_Bolt Sanctuary
+Phoenix 3eeeff 5 burn 67219 Renewal Blue_Chain Wing_Sweep Feather_Fan Rebirth
+Dragon ff6346 5 burn 28134 Claw_Rush Dragon_Breath Scale_Spray Fire_Nest Sky_Tyrant
+Buddha ffd34a 4 stun 64854 Golden_Skin Palm_Seal Sacred_Ray Gravity_Chant Enlightenment
+Wolf b3caff 1 mark 20714 Pounce Howl_Fang Pack_Link Claw_Fan Blood_Moon
+Leopard ffb843 3 mark 21879 Ambush Claw_Flurry Tail_Cut Spot_Chain Apex_Hunt
+Mammoth bd9988 2 stun 42654 Stomp Tusk_Charge Hide_Armor Trunk_Pull Ice_Age
+Dinosaur 8bd357 3 ice 24108 Jaw_Rush Tail_Slam Tooth_Fan Bone_Bolt Extinction
+Hydra 7feb91 5 burn 17359 Fang_Spray Serpent_Link Venom_Pit Coil Nine_Heads`.split('\n').map((s,i)=>{let [name,col,t,status,code,...names]=s.split(' ');return{name:name+' Fruit',col:'#'+col,t:+t,status,code,names:names.map(a=>a.replaceAll('_',' ')),cat:i<11?'Elemental':i<27?'Mutation':'Beast',pass:['Melee power','Max health','Energy recovery','Movement speed','Armor','Healing','Critical focus'][i%7],pct:6+floor(i/7)*2}});
+const mastery=i=>min(600,1+floor((d.master[i]||0)/6)),unlocks=[1,3,7,12,20],nodes=['Reach','Force','Efficiency','Awakening'],node=(i,j)=>!g.br&&d.nodes[i+'-'+j],spNode=(i,j)=>!g.br&&d.path[i+'-'+j],has=(i,j)=>!g.br&&g.tree[i+'-'+j];
+function spiritual(u,i){let own=u===g.p;u.cool[7]=g.br?14:9;let r=own&&spNode(i,0)?218:160;
+ if(i===0){area(u,u.x,u.y,r,(g.br?26:56)*(1+(own?(g.build[4]+(has(2,1)?4:0))*.14:0)),'#f6254e','stun',35,'will');if(own&&spNode(i,1))u.echo=6;if(own&&spNode(i,2))area(u,u.x,u.y,r*1.32,45,'#ff2141','stun',22,'will')}
+ if(i===1){u.iron=own&&spNode(i,0)?7:5;if(own&&spNode(i,1))u.shield+=25;effect('ring',u.x,u.y,'#8157d8',80)}
+ if(i===2){u.sense=own&&spNode(i,0)?9:6;u.evade=own&&spNode(i,2)?3:own&&spNode(i,1)?1:0;effect('ring',u.x,u.y,'#74faff',260)}
+ if(own){quest(2);if(!g.br)d.sp[i]++;impact(7);sound(83,.45);toast(spirits[i])}
+}
+function cast(u,j){
+ let i=u.fruit,own=u===g.p;if(i<0){if(own)toast('Find a fruit first');return false}
+ let f=F[i],m=g.br?600:mastery(i);if(m<unlocks[j]){toast('Requires mastery '+unlocks[j]);return false}
+ let a=u.a,col=f.col,code=+f.code[j],ult=j===4,awake=own&&node(i,3),n=(g.br?[17,19,23,26,41]:[36,43,51,63,142])[j]*(1+(own?g.build[5]*.09:0)+(g.br?0:m/750)+(awake?.35:0)+(own&&node(i,1)?.2:0)+(own&&has(1,1)?.25:0)),r=(ult?195:100)*(own&&node(i,0)?1.25:1),s=f.status;
+ u.cool[j+2]=[1.4,3,5,7,18][j]*(g.br?1.45:1)*(own&&node(i,2)?.78:1);
+ if(own){if(!g.br)d.master[i]=(d.master[i]||0)+3+j;sound(190+i*11+j*52,.22);impact(ult?11:3);if(ult){toast(f.names[j]);g.flash=.32}if(d.wear[2])sparks(u,tint(2))}
+ if(awake){u.echo=4;effect('sigil',u.x,u.y,col,89,.55,a,i)}if(i>=27){u.form=ult?11:max(4,u.form);u.full=ult?11:(u.full||0);if(i===27)u.hp=min(u.max,u.hp+(ult?45:8))}
+ if(i>=11&&i<27&&u.skill!==j+1&&u.skill){n*=1.23;effect('text',u.x,u.y,col,0,.5,0,'LINK')}u.skill=j+1;
+ let x=u.x+cos(a)*145,y=u.y+sin(a)*145;
+ effect('sigil',u.x,u.y,col,ult?152:55,.36,a,i);if(code===0)shot(u,a,n,col,355,10,s,'burst');
+ if(code===1||code===9)for(let k=-3;k<=3;k++)shot(u,a+k*.19,n*.44,col,365,6,s,'shard');
+ if(code===2){u.inv=.34;for(let k=0;k<7;k++){move(u,a,19);effect('spark',u.x,u.y,col,16,.35,a+3)}area(u,u.x,u.y,r,n,col,s)}
+ if(code===3)shot(u,a,n*.32,col,0,r*.82,s,'pool',1);
+ if(code===3)Object.assign(g.shots.at(-1),{x,y,life:3,tick:0});
+ if(code===4||code===9)area(u,u.x,u.y,r,n,col,s,30,i===12?'crack':'ring');
+ if(code===5)area(u,u.x,u.y,r*1.62,n,col,s,-76,'vortex');
+ if(code===6){u.shield=min(100,u.shield+n);area(u,u.x,u.y,r,n*.55,col,s)}
+ if(code===7){let src=u,used=[];for(let k=0;k<5;k++){let v=g.units.filter(v=>v.life&&v.team!==u.team&&!used.includes(v)&&dist(src,v)<(k?165:350)).sort((a,b)=>dist(src,a)-dist(src,b))[0];if(!v)break;effect('arc',src.x,src.y,col,dist(src,v),.27,by(src,v));hit(v,u,n,3,s,true);used.push(v);src=v}}
+ if(code===8)shot(u,a,n,col,780,15,s,'pierce',550);
+ if(awake||ult||own&&has(1,3))for(let k=0;k<10;k++)shot(u,k*TAU/10,n*.35,col,240,6,s,'shard',250);
+ return true
+}
+const paths=['Warrior','Elemental Master','Sovereign','Assassin','Guardian'],talents=[['Long blade','Heavy swing','Blood feast'],['Infusion','Quick cast','Star burst'],['Resonance','Quick will','Royal echo'],['Flurry','Fleet step','Blade dance'],['Plating','Second wind','Sanctum']],desc=[['Wider melee reach','+10 weapon damage','Heal 4% of damage'],['+25% fruit damage','Faster skill recovery','Cast a nova with skills'],['+4 Spirit','Faster spirit recovery','Spirit casts blast nearby foes'],['24% attack speed','Faster dash','Dash marks and hurts foes'],['+30% armor','+4 HP per second','Shield on every dash']];
+function gain(x,coins){g.xp+=x;g.gold+=coins;d.gold+=coins;d.xp+=x*.45;d.master[g.p.fruit]=(d.master[g.p.fruit]||0)+x*.16;
+ while(g.xp>=g.need){g.xp-=g.need;g.level++;g.points+=3;g.tokens++;g.need+=14;g.queue++;g.p.hp=min(g.p.max,g.p.hp+24)}}
+function upgrade(){screenName='upgrade';clearInput();let a=[];while(a.length<3){let i=floor(rand(8));if(!a.includes(i))a.push(i)}sound(820,.35);panel('Level '+g.level,'<p>Choose a bonus. Spend your additional points in the skill tree.</p><div class=grid>'+a.map(i=>btn('+3 '+stats[i],'choose('+i+')','gold')).join('')+'</div>',false)}
+function choose(i){g.build[i]+=3;g.queue--;if(g.queue)upgrade();else play()}
+function terrain(){for(let i=0;i<112;i++){let o=spot();if(hypot(o.x,o.y)>110&&!g.props.some(v=>dist(v,o)<65))g.props.push({...o,r:16,life:60,type:i%4})}for(let i=0;i<22;i++){let o=spot();drop(o.x,o.y,i%3?'chest':'heal')}drop(85,42,'chest')}
+function drop(x,y,type,base=0){let tier=max(base,min(5,floor(-Math.log(random())*1.12))),id=pick(F.map((f,i)=>f.t===tier?i:-1).filter(i=>i>=0));g.drops.push({x,y,type,tier,id,life:1,age:0});if(tier>=2&&dist(g.p,{x,y})<380)sound(930,.28)}
+function breakProp(b,n){b.life=max(0,b.life-n);if(!b.life){sparks(b,'#ffcb77');drop(b.x,b.y,pick(['heal','buff','gear','chest']))}}
+function loot(u,o){
+ let own=u===g.p;o.life=0;let t=o.type,k=o.tier,msg=rar[k]+' ';
+ if(t==='heal'){u.hp=min(u.max,u.hp+45);msg='+45 HP'}
+ if(t==='buff'){u.boost=11;msg='Power surge • 11s'}
+ if(t==='gear'){u.weapon=max(u.weapon,3+k*(g.br?1:2));u.armor=max(u.armor,.06+k*.035);msg+='cutlass & armor';if(own)g.gear=max(g.gear||0,k+1)}
+ if(t==='fruit'){if(own&&!g.br){d.master[o.id]??=0;g.bag.push(o.id);save();msg=F[o.id].name+' • Equip in Inventory'}else{u.fruit=o.id;msg=F[o.id].name}}
+ if(t==='chest'){if(own)quest(3);drop(o.x+22,o.y,pick(['fruit','gear']),k);drop(o.x-22,o.y,'heal');msg='Treasure opened';if(!g.br)gain(8,18)}
+ if(own){toast(msg);sound(675,.14);sparks(u,colors[k])}
+}
+function royale(){
+ terrain();let p=g.p;Object.assign(p,spot(950));
+ for(let i=1;i<40;i++){let o;for(let j=0;j<100;j++){o=spot(1150);if(!g.units.some(v=>dist(v,o)<(j<80?210:110))&&!g.props.some(v=>dist(v,o)<36))break}let u=unit(o.x,o.y,'captain',g.duo?floor(i/2):i,120,165,16);g.units.push(u)}
+ for(let u of g.units){u.inv=3;u.hp=u.max=165}
+ for(let b of g.props)if(g.units.some(u=>dist(u,b)<44))b.life=0;
+ if(g.duo)Object.assign(g.units[1],{x:p.x*.89,y:p.y*.89+35});
+ for(let i=0;i<130;i++){let o=spot();drop(o.x,o.y,pick(['fruit','gear','heal','buff']))}toast(g.duo?'Duo • cyan ally':'Solo • 39 bots')
+}
+function bot(u,dt){
+ if(u.ai<=0){u.ai=.25;u.target=nearest(u);u.focus=g.drops.find(o=>o.life&&dist(o,u)<155&&(o.type!=='heal'||u.hp<95));if(random()<.16)u.side*=-1}
+ let v=u.target;if(!v||!v.life)return;let n=dist(u,v),a=by(u,v);u.a=a+sin(g.time*5+u.x*.01)*.23;
+ let t=hypot(u.x,u.y)>g.zone-46?atan2(-u.y,-u.x):u.focus?.life?by(u,u.focus):g.duo&&u.team===0&&g.p.life&&dist(g.p,u)>220?by(u,g.p):a+(n<175?1.63:0)*u.side;
+ steer(u,t,dt);
+ if(n<330&&random()<dt*1.65)fire(u,1);if(n<67)fire(u,0);if(n<180&&random()<dt*.48)fire(u,2+floor(rand(6)));if(n<96&&random()<dt*.45)fire(u,8)
+}
+function tick(dt){
+ let p=g.p,B=g.build;g.time+=dt;g.shake=max(0,g.shake-32*dt);g.flash=max(0,g.flash-dt);
+ if(g.br){g.zone=max(0,1280-max(0,g.time-12)*8);if(g.time>g.drop){g.drop+=22;let o=spot(g.zone*.65);drop(o.x,o.y,'chest',4);toast('Supply drop • gold star')}}
+ else if(g.left&&g.units.length<85&&(g.spawn-=dt)<=0){enemy();g.left--;g.spawn=max(.13,.8-g.wave*.045)}
+ else if(!g.left&&g.units.length===1){if(!g.next){g.next=3;quest(1);d.xp+=45;p.hp=min(p.max,p.hp+22);toast('Wave clear • +22 HP')}if((g.next-=dt)<=0)wave()}
+ let f=F[p.fruit],pass=i=>!g.br&&f&&p.fruit%7===i?f.pct/100:0;
+ p.max=((g.br?165:120)+B[1]*14)*(1+pass(1));p.cap=100+B[2]*6;p.armor=(g.gear?.06+(g.gear-1)*.035:0)+B[2]*.045+pass(4)+(has(4,1)?.3:0);p.speed=(165+B[3]*5)*(1+pass(3));p.power=16*(1+pass(0))+(has(0,2)?10:0);if(p.life)p.hp=min(p.max,p.hp+dt*(B[6]*.46+pass(5)*13+(has(4,2)?4:0)));
+ for(let u of g.units){
+ if(!u.life)continue;
+ for(let key of ['inv','stun','burn','slow','mark','iron','sense','boost','dash','slash','flash','form','full','cd','ai','echo','blink','msg'])if(u[key]>0)u[key]=max(0,u[key]-dt);
+ for(let j=0;j<9;j++)u.cool[j]=max(0,u.cool[j]-dt*(u===p&&(j===7&&has(2,2)||j>=2&&j<=6&&has(1,2))?1.45:1));
+ u.energy=min(u.cap,u.energy+dt*(10+(u===p?B[6]+pass(2)*30:0)));
+ if(u.burn&&(u.heal-=dt)<=0){u.heal=.5;hit(u,u.source,4,0,'',true)}
+ if(g.br&&hypot(u.x,u.y)>g.zone){u.hp-=dt*(g.zone?12:60);if(u.hp<=0)u.life=0}
+ if(!u.life||u.stun)continue;
+ if(u.dash){move(u,u.da,dt*720);effect('spark',u.x,u.y,u===p?tint(3):'#eee',19,.23,u.da+Math.PI)}
+ else if(u===p){let x=joy[0]+(+!!keys[3])-(+!!keys[1]),y=joy[1]+(+!!keys[2])-(+!!keys[0]);u.move=hypot(x,y);if(u.move){u.dir=atan2(y,x);move(u,u.dir,u.speed*dt*(u.slow?.55:1));u.walk+=dt*14}
+ let v=mobile?nearest(p):null;p.a=v?by(p,v):atan2(my-H/2,mx-W/2);
+ for(let i=4;i<13;i++)if(keys[i]){fire(p,i-4);if(i>5)keys[i]=false}
+ }else ai(u,dt);
+ if(g.br||u===p)for(let o of g.drops)if(o.life&&abs(o.x-u.x)<30&&dist(o,u)<29&&(o.type!=='heal'||u.hp<u.max-1))loot(u,o)
+ }
+ for(let o of g.drops)o.age+=dt;g.drops=g.drops.filter(o=>o.life);
+ for(let s of g.shots){
+ s.life-=dt;if(s.type==='pool'){s.tick-=dt;if(s.tick<=0){s.tick=.55;area(s.u,s.x,s.y,s.r,s.n,s.col,s.status,0)}continue}
+ s.x+=cos(s.a)*s.speed*dt;s.y+=sin(s.a)*s.speed*dt;
+ for(let b of g.props)if(b.life&&abs(b.x-s.x)<30&&dist(s,b)<b.r+s.r){breakProp(b,s.n);s.life=0;break}
+ if(s.life<=0)continue;
+ for(let v of g.units)if(v.life&&v.team!==s.u.team&&abs(v.x-s.x)<50&&dist(v,s)<v.r+s.r&&!s.seen.includes(v)){
+ if(s.type==='burst')area(s.u,s.x,s.y,71,s.n,s.col,s.status);else hit(v,s.u,s.n,5,s.status,!!s.status);sparks(v,s.col,4);if(s.type==='pierce')s.seen.push(v);else{s.life=0;break}}
+ }
+ for(let e of g.particles)e.life-=dt;recycle('particles',g.particles);recycle('shots',g.shots);
+ if(!p.life&&(!g.duo||!g.units.some(v=>v.life&&v.team===0)))return finish(false);
+ if(g.br&&!g.units.some(v=>v.life&&v.team!==0))return finish(true);
+ let alive=[];for(let v of g.units)if(v.life)alive.push(v);else if(v!==p&&!g.shots.some(s=>s.u===v)&&!g.units.some(o=>o.source===v&&o.burn))pool.units.push(v);g.units=alive;
+ if(g.queue)upgrade()
+}
+function finish(win){g.over=true;let a=[g.wave,g.kills,floor(g.damage),floor(g.time)];if(!g.br)d.records=a.map((v,i)=>max(v,d.records[i]));else{if(win)quest(7);d.xp+=50+g.kills*35+(win?300:0)}
+ d.runs.unshift([g.br?g.duo?'Duo':'Solo':'Survival',...a,win]);d.runs.length=min(80,d.runs.length);save();screenName=win?'Victory':'Defeat';clearInput();sound(win?780:110,.8);panel(win?'Victory at sea':'Voyage ended','<h3>'+(g.br?(win?'Last crew standing':'Crew eliminated'):'Wave '+g.wave)+'</h3><p>'+g.kills+' eliminations · '+floor(g.damage)+' damage · '+clock(g.time)+'</p>'+btn('Play again ↵','start(g.br,g.duo)','gold')+' '+btn('Main menu','home()'),false)}
+function rect(x,y,w,h,col){ctx.fillStyle=col;ctx.fillRect(floor(x),floor(y),Math.ceil(w),Math.ceil(h))}
+function poly(col,...a){ctx.fillStyle=col;ctx.beginPath();for(let i=0;i<a.length;i+=2)ctx.lineTo(a[i],a[i+1]);ctx.closePath();ctx.fill()}
+function line(x,y,X,Y,col,w=1){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.stroke()}
+function circ(x,y,r,col,w=0){ctx.beginPath();ctx.arc(x,y,r,0,TAU);if(w){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke()}else{ctx.fillStyle=col;ctx.fill()}}
+function txt(s,x,y,n=14,col='#fff6d5',align='center'){c.textAlign=align;c.font='bold '+n+'px system-ui';c.fillStyle='#071424';c.fillText(s,x+1,y+2);c.fillStyle=col;c.fillText(s,x,y)}
+function canvas(w,h){let q=document.createElement('canvas');q.width=w;q.height=h;return q}
+function grad(y,h,...cols){let z=ctx.createLinearGradient(0,y,0,y+h);cols.forEach((co,i)=>z.addColorStop(i/(cols.length-1),co));return z}
+function skull(x,y,z){ctx.save();ctx.translate(x,y);ctx.scale(z,z);for(let i of [-1,1]){line(-8,-6*i,8,6*i,'#ffebbd',1.5);rect(-8,-6*i,2,2,'#ffebbd');rect(7,6*i,2,2,'#ffebbd')}rect(-5,-5,10,8,'#fff2c8');rect(-3,-6,6,11,'#fff2c8');rect(-4,-2,3,3,'#392537');rect(1,-2,3,3,'#392537');rect(0,2,1,4,'#392537');ctx.restore()}
+function ship(x,y,z,t){
+ ctx.save();ctx.translate(floor(x),floor(y));ctx.scale(z,z);let dark='#1d1b31',wood='#75352b',gold='#efa14a';
+ for(let [m,h,w] of [[39,102,22],[-4,139,36],[-49,110,23]]){
+ line(m,0,m-4,-h,dark,4);line(m-5,-h,m-5,-30,gold);
+ for(let end of [-76,72])line(m-4,-h+10,end,-23,dark,.8);
+ let q=sin(t*2+m)*3;poly('#a92c34',m-5,-h,m-32,-h+q-3,m-42,-h+q+2,m-26,-h+8+q,m-5,-h+9);
+ for(let j=0;j<2;j++){let Y=-h+17+j*h*.34,L=h*.32,b=w*(j?1:.78),s=m-4;
+ line(s-b-3,Y,s+b+3,Y,dark,3);line(s-b-3,Y-1,s+b+3,Y-1,gold);
+ let black=m===-4&&j===1;
+ poly(black?'#202039':'#a95539',s-b,Y,s+b,Y,s+b+6,Y+L*.55,s+b,Y+L,s,Y+L-3,s-b-8,Y+L+3,s-b+2,Y+L*.54);
+ poly(black?'#33334d':'#ffce80',s-b+1,Y+1,s+b-2,Y+1,s+b+2,Y+L*.5,s+b-1,Y+L-4,s,Y+L-6,s-b-6,Y+L,s-b+2,Y+L*.5);
+ if(black)skull(s,Y+L/2,2.2);else{poly('#fff0b7',s-b+1,Y+2,s+b-6,Y+2,s+b-3,Y+L*.45,s,Y+L*.72,s-b-3,Y+L*.86,s-b+3,Y+L*.45);for(let k=-1;k<=1;k++)line(s+k*b*.56,Y+2,s+k*b*.56-2,Y+L-6,'#de915955')}
+ }}
+ line(42,-15,100,-45,dark,4);poly('#ffc875',56,-68,86,-43,58,-32,61,-48);rect(-72,-36,32,27,wood);rect(-76,-38,39,4,dark);
+ for(let i=0;i<5;i++)rect(-70+i*6,-32,4,7,'#ffda79');
+ poly(dark,-79,-26,-28,-17,48,-18,84,-34,63,-4,45,2,-55,2,-73,-8);
+ for(let i=0;i<4;i++){let Y=-24+i*5;line(-74+i*4,Y,-27,Y+7,i===0?gold:wood,3);line(-27,Y+7,44,Y+6,i===0?gold:wood,3);line(44,Y+6,78-i*5,Y-6,i===0?gold:wood,3)}
+ for(let k=-5;k<=5;k++){rect(k*10,-13,6,5,dark);rect(k*10,-13,5,1,gold)}
+ for(let i=0;i<80;i++)rect(-78+i*2,sin(i+t*4)*2+1,4,1,'#ffe5a5');ctx.restore()
+}
+function menu(){
+ let h=320,w=Math.ceil(W/H*h),y=202,t=T;
+ if(!menuArt){menuArt=canvas(w,h);ctx=menuArt.getContext('2d');let seed=73,R=n=>{seed=seed*16807%2147483647;return seed*n/2147483647};
+ rect(0,0,w,205,grad(0,205,'#123364','#416591','#d77869','#ffb65d','#ffdf81'));
+ for(let i=0;i<120;i++)rect(R(w),R(85),1,1,'#ffffdf99');
+ let sun=w*.84;for(let i=60;i>26;i-=4)circ(sun,151,i,'#ffdf7014');circ(sun,151,29,'#fff7bd');
+ for(let i=0;i<w*.13;i++){let x=R(w),Y=R(165),a=R(45)+8;for(let j=0;j<9;j++){let X=x+R(a),l=R(18)+4,b=R(10)+2;rect(X,Y-b,l,b+2,'#ffbe7788');rect(X,Y-b-1,l,b,Y<90?'#65517e':'#c56561');rect(X-6,Y-3,l+10,3,Y<90?'#805683':'#ec8560')}}
+ for(let j=0;j<3;j++)for(let i=0;i<w;i+=2){let b=max(0,13+sin(i*.052+j*18)*12+sin(i*.12)*4+R(4)-j*4);rect(i,y-b,2,b+1,['#c16b59','#885369','#553f5d'][j])}
+ rect(0,y,w,h-y,grad(y,118,'#dc8560','#496583','#124461','#071a36'));
+ for(let i=0;i<w*3;i++){let x=R(w),v=R(119);rect(x,y+v,R(13)+2,1,abs(x-sun)<R(16+v*.65)?'#ffe093aa':pick(['#12234c55','#85bed347','#fcb97e77']))}
+ for(let side of [-1,1])for(let i=0;i<9;i++){let x=(side===1?w:0)-side*i*4,b=110-i*10+R(16);rect(x-5,205-b,10,b,'#26304c');rect(x-5,203-b,10,5,'#392b48');rect(x+side*4,208-b,2,b-8,'#111e39')}
+ ctx=c}
+ c.drawImage(menuArt,0,0,W,H);c.save();c.scale(W/w,H/h);
+ for(let i=0;i<75;i++)rect((i*71+t*7)%w,206+i*17%86,3+i%9,1,'#ffefac77');
+ ship(w*.745,227+sin(t*1.5)*1.6,min(1.21,w/370),t);
+ for(let i=0;i<8;i++){let x=w*.52+i*14+sin(t*.5+i)*6,Y=60+cos(i*7)*18+sin(t+i)*2;line(x-4,Y-2,x,Y,'#32243c');line(x,Y,x+4,Y-2+sin(t*4+i)*2,'#32243c')}
+ let shade=c.createLinearGradient(0,0,w,0);shade.addColorStop(0,'#04122cd9');shade.addColorStop(.44,'#0a163770');shade.addColorStop(.73,'#04122c00');rect(0,0,w,h,shade);
+ for(let i=0;i<40;i++)rect((i*109+t*6)%w,280-(t*10+i*17)%235,1,1,'#ffdf96');c.restore()
+}
+const biomes=[['Palm Cay','#88b853','#719941','#f3cc78','#188da2'],['Cinder Reef','#6e4c4a','#503742','#c07448','#c4361c'],['Frost Crown','#d6edf2','#aed3e1','#91c8db','#447fa6'],['Fort Breaker','#88878b','#646671','#ae9e83','#295976'],['Nightwood','#335e53','#234539','#557f61','#183748'],['Skyreach','#a8d790','#8bc17d','#eee3bd','#81cdea'],['Lost Sands','#eabb69','#cb934f','#ffdb91','#29a5a8']];
+function sprite(u,x,y,z,col){
+ ctx.save();ctx.translate(floor(x),floor(y));ctx.scale((cos(u.a)<0?-1:1)*z,z);
+ let black='#182032',gold='#fbd16a',skin=u.kind==='captain'?'#ffbf83':'#ede1b9',step=Math.round(sin(u.walk)*1.6),beast=u.form&&u.fruit>=27;
+ if(beast){if(u.full)ctx.scale(1.4,1.4);let f=F[u.fruit];col=f.col;for(let i of [-1,1]){let t=sin(T*9)*3;poly(col,i*3,0,i*14,-10+t,i*12,0,i*15,3,i*4,5);rect(i*6,-11,3,6,gold)}}
+ rect(-5,2+step,4,6,black);rect(1,2-step,4,6,black);rect(-6,6+step,5,2,'#582e25');rect(1,6-step,5,2,'#582e25');
+ rect(-6,-3,12,8,black);rect(-5,-3,10,7,col);rect(-2,-3,4,6,'#fff0ba');rect(-6,1,12,2,'#723129');rect(0,1,2,2,gold);rect(-7,-2,3,5,col);rect(-7,2,3,2,skin);
+ rect(-5,-10,11,8,black);rect(-3,-9,9,6,skin);rect(-1,-7,2,2,black);rect(4,-7,2,2,black);rect(-5,-9,2,6,'#63372e');
+ if(beast){let m=u.fruit-27;rect(-6,-12,12,4,col);for(let j of [-1,1]){poly(col,0,-10,j*7,-16-m%3,j*5,-7);rect(j*3,-7,2,2,'#fff799')}if(m===7)for(let j of [-1,1]){rect(j*9-2,-11,5,7,col);rect(j*9,-9,2,2,black)}if(m===5)rect(4,-5,3,10,col)}else if(u.kind==='captain'||u.boss){rect(-8,-11,16,3,black);rect(-5,-14,10,4,black);rect(-8,-12,2,2,gold);rect(6,-12,2,2,gold);rect(-5,-10,11,2,col);rect(-1,-13,3,3,'#fff2ca');if(u.boss)for(let i=-1;i<2;i++)rect(i*4,-17,2,5,gold)}
+ else{rect(-6,-11,12,3,col);rect(-4,-13,8,2,col);rect(-8,-9,4,2,col);if(u.kind==='hound'){rect(-5,-15,2,5,black);rect(3,-15,2,5,black);rect(3,-5,5,3,'#936343')}}
+ ctx.translate(5,0);ctx.rotate((cos(u.a)<0?Math.PI-u.a:u.a)+(u.slash?u.slash*9-1:0));rect(0,-1,5,3,skin);
+ if(u.kind==='gunner'){rect(2,-2,9,4,black);rect(9,-2,2,4,gold)}else{rect(5,-3,2,6,gold);rect(7,-1,8,2,u.iron?'#4c217d':tintWeapon(u));rect(8,-1,8,1,'#fffde7')}
+ ctx.restore()
+}
+function tintWeapon(u){return g&&u===g.p&&d.wear[1]?tint(1):'#93cddd'}
+function prop(b,x,y){let a=biomes[g.theme];ctx.save();ctx.translate(floor(x),floor(y));ctx.scale(2,2);rect(-9,3,19,5,'#17293441');
+ if(b.type===3&&g.theme!==0){
+ let a=g.theme;if(a===2||a===4||a===5){rect(-2,-12,4,17,'#613c29');for(let j=0;j<3;j++){let h=-j*6,w=12-j*2;poly(a===2?'#ecfcff':a===4?'#164339':'#457f53',-w,h,0,h-14,w,h);line(-w,h,0,h-14,a===2?'#95d8f8':'#75ab68',2)}}
+ else if(a===1){for(let j=-1;j<=1;j++){let X=j*6;poly('#443044',X-6,5,X,-18+abs(j)*9,X+5,5);line(X,-10,X+3,4,'#ff7431',2)}}
+ else{rect(-7,-19,14,24,a===3?'#454e62':'#b9854d');for(let j=-6;j<=4;j+=5)rect(j,-17,2,22,a===3?'#969fad':'#f8d687');rect(-9,-21,18,5,a===3?'#323d50':'#976438');rect(-9,3,18,4,'#665352')}}
+ else if(!b.type){rect(-9,-10,18,17,'#683e25');rect(-8,-9,16,14,'#b97539');for(let j=-7;j<=6;j+=4)rect(j,-8,2,12,'#94512a');line(-7,-9,7,4,'#eeb961',2);rect(-8,-10,16,2,'#ffcf78')}
+ else if(b.type===1){rect(-7,-12,14,18,'#723f2a');rect(-5,-12,8,18,'#bd7641');for(let j of [-10,1])rect(-7,j,14,3,'#444352');rect(-6,-14,12,3,'#e1a15a')}
+ else if(b.type===2){poly('#455161',-10,4,-7,-6,0,-11,7,-7,10,4);poly('#a6afae',-9,1,-7,-6,0,-11,6,-7,0,-3)}
+ else{rect(-2,-19,5,25,'#633c2c');rect(-2,-19,2,23,'#cd9050');for(let i=-3;i<=3;i++){let z=i*.85;for(let j=0;j<7;j++)rect(sin(z)*j*2-2,-19+cos(z)*j*1.35+j*j*.09,5,4,g.theme===2?'#efffff':g.theme===1?'#922f23':i%2?'#236a45':'#41934c')}rect(-2,-16,4,4,'#84502f')}ctx.restore()}
+function fruitIcon(i,x,y,z){let f=F[i];ctx.save();ctx.translate(x,y);ctx.scale(z,z);let w=4+i%3;rect(-w,-4,w*2,9,'#301d39');rect(1-w,-5,2*w-2,11,f.col);rect(-w,-3,2*w,7,f.col);rect(-2,-8,2,4,'#815030');rect(0,-8,4,2,'#6fd657');rect(-w+1,-3,2,3,'#fff9');for(let j=0;j<4;j++)rect((i*j+2*j)%6-3,j*2-2,2,1,'#20114388');ctx.restore()}
+function draw(){
+ let p=g.p,cam=p.life?p:g.units.find(u=>u.team===0)||p,t=g.time,A=biomes[g.theme],shake=g.shake;
+ c.save();c.translate(W/2+(random()-.5)*shake,H/2+(random()-.5)*shake);c.scale(S,S);c.translate(-floor(cam.x),-floor(cam.y));
+ let l=W/S/2+70,h=H/S/2+80,vis=o=>abs(o.x-cam.x)<l&&abs(o.y-cam.y)<h;
+ rect(cam.x-l,cam.y-h,l*2,h*2,A[4]);circ(0,0,1261,A[3]);circ(0,0,1195,A[1]);
+ for(let x=floor((cam.x-l)/44);x<(cam.x+l)/44;x++)for(let y=floor((cam.y-h)/44);y<(cam.y+h)/44;y++){let q=abs(x*337+y*977+x*y*133),X=x*44+q%31,Y=y*44+q%37,n=hypot(X,Y);if(n>1260){rect(X+sin(t+x)*6,Y,20,3,'#ffffff62');continue}let b=n>1195?'#cb9454':A[2];rect(X,Y,7,3,b);rect(X+10,Y-4,4,3,b);if(q%3===1){rect(X,Y-5,3,7,b);rect(X+5,Y-8,3,6,b);rect(X+10,Y+7,3,3,'#fff5b8')}}
+ for(let b of g.props)if(b.life&&vis(b))prop(b,b.x,b.y);
+ if(g.br){c.beginPath();c.rect(cam.x-l,cam.y-h,l*2,h*2);c.arc(0,0,g.zone,0,TAU);c.fillStyle='#b4135266';c.fill('evenodd');circ(0,0,g.zone,'#ff8bb5',4)}
+ rect(cam.x-l,cam.y-h,l*2,h*2,'rgba(9,22,76,'+(.19-.19*cos(t*.048))+')');
+ for(let o of g.drops)if(vis(o)){let {x,y,tier:k,type}=o;y+=sin(t*3+x)*3;let col=colors[k];if(k>1){rect(x-5,y-68,10,66,grad(y-68,66,col+'00',col+'bb'));circ(x,y,16,col,2)}
+ if(type==='fruit')fruitIcon(o.id,x,y,2);else if(type==='chest'){rect(x-12,y-9,24,19,'#683421');rect(x-11,y-7,22,6,'#e49230');rect(x-12,y,24,3,'#ffdb6c');rect(x-3,y-2,6,8,'#fff18a')}else{rect(x-8,y-8,16,17,type==='heal'?'#c8314e':'#192941');txt(type==='heal'?'+':type==='buff'?'ϟ':'⚔',x,y+6,17,type==='heal'?'white':col)}}
+ for(let u of g.units)if(vis(u)){
+ let {x,y}=u,z=u.boss?3.6:u.elite?2.6:1.85,friend=u.team===0;
+ c.save();c.translate(x+sin(t/12)*6,y+11);c.scale(1,.38);circ(0,0,z*10,'#12263866');c.restore();
+ if(u.wind>0){if(u.kind==='gunner')line(x,y,x+cos(u.a)*340,y+sin(u.a)*340,'#ff4438',p.sense?6:2);else{circ(x,y,u.range,'#ff342736');circ(x,y,u.range,'#ff3427',3);txt('!',x,y-44,24,'#ff352a')}}
+ if(u.inv||u.shield||u.sense||u.iron||u.form)circ(x,y,24+sin(t*7)*2,u.iron?'#36214c':u.form?F[u.fruit].col:'#a0fffe',3);
+ if(u===p&&node(u.fruit,3))circ(x,y,29+sin(t*5)*4,F[u.fruit].col,3);if(u===p)poly('#ffde69',x-6,y-41,x+6,y-41,x,y-34);
+ sprite(u,x,y,z,u.flash?'white':u===p?tint(0):friend?'#24d5ce':u.boss?colors[u.boss%6]:u.elite?'#c453f9':u.kind==='gunner'?'#2a4865':'#cc3830');
+ if(u!==p){rect(x-17,y-z*18,34,4,'#291728');rect(x-17,y-z*18,34*u.hp/u.max,4,friend?'#69ffef':'#ff604d')}
+ if(u.burn||u.stun||u.mark||u.slow)txt(u.stun?'✦':u.burn?'♨':u.mark?'◆':'❄',x,y-36,16);
+ if(u.msg)txt(emote(),x,y-48,24)}
+ for(let s of g.shots)if(vis(s)){if(s.type==='pool'){circ(s.x,s.y,s.r,s.col+'55');continue}line(s.x,s.y,s.x-cos(s.a)*s.r*3,s.y-sin(s.a)*s.r*3,s.col,s.r*1.5);rect(s.x-s.r/2,s.y-s.r/2,s.r,s.r,'#fff9db');if(p.sense&&s.u.team)line(s.x,s.y,s.x+cos(s.a)*95,s.y+sin(s.a)*95,'#ff3235',2)}
+ for(let e of g.particles){let {x,y,type,col,a}=e,k=1-e.life/e.dur,r=e.r*k;c.globalAlpha=min(1,2-2*k);
+ if(type==='sigil'){let m=+e.label,N=3+m%8;for(let j=0;j<N;j++){let b=a+TAU*j/N+k*(m%2?2:-2),X=x+r*cos(b),Y=y+r*sin(b);if(m%3===0)poly(col,X-5,Y,X,Y-11,X+5,Y,X,Y+6);else if(m%3===1)line(X,Y,X+cos(b+1)*17,Y+sin(b+1)*17,col,5);else{rect(X,Y,7,7,col);rect(X+2,Y+2,3,3,'white')}}}
+ else if(type==='text')txt(e.label,x,y-k*31,e.r?21:15,col);
+ else if(type==='spark')rect(x+cos(a)*r,y+sin(a)*r,4,4,col);
+ else if(type==='slash'){c.beginPath();c.arc(x,y,e.r*.84,a-1.4+k,a+.45+k);c.strokeStyle=col;c.lineWidth=9*(1-k);c.stroke()}
+ else if(['arc','will','crack'].includes(type)){for(let j=0;j<(type==='arc'?1:11);j++){let b=a+j*.57,X=x,Y=y;for(let m=1;m<=7;m++){let L=(type==='arc'?e.r:r)*m/7,U=x+cos(b)*L+rand(13)-6,V=y+sin(b)*L+rand(13)-6;line(X,Y,U,V,'#201129',7);line(X,Y,U,V,col,3);X=U;Y=V}}}
+ else{circ(x,y,type==='vortex'?e.r-r:r,col,6*(1-k));circ(x,y,r*.86,col+'33')}
+ c.globalAlpha=1}
+ c.restore();if(g.flash>0)rect(0,0,W,H,'#fff4c622');hud(p)
+}
+function hud(p){
+ let w=min(226,W*.4),b=g.units.find(u=>u.boss);
+ rect(8,8,w+16,78,'#071828df');txt('Lv '+g.level+'   ◆ '+g.gold+'   ⚔ '+g.kills,16,26,13,'#ffdb83','left');
+ ;[p.hp/p.max,p.energy/p.cap,g.xp/g.need].forEach((v,i)=>{rect(16,32+i*17,w,13,'#293951');rect(16,32+i*17,w*clamp(v,0,1),13,['#e4514e','#31c3d9','#ecc04c'][i]);txt([Math.ceil(max(0,p.hp))+' / '+floor(p.max),floor(p.energy)+' EN',g.br?'Equal stats':g.xp+' / '+g.need+' XP'][i],16+w/2,43+i*17,10)});
+ let x=W<630?W*.7:W/2;txt(g.br?g.units.length+' alive':'Wave '+g.wave,x,29,17);txt(g.br?'Zone '+clock(max(0,172-g.time)):g.units.length-1+g.left+' enemies',x,49,13);
+ if(g.br&&!g.p.life&&g.duo)txt('Spectating crewmate',W/2,92,14,'cyan');if(b){txt(bosses[b.boss-1],W/2,109);rect(W*.25,116,W*.5,6,'#382238');rect(W*.25,116,W*.5*b.hp/b.max,6,'#ff6554')}
+ if(!g.br&&!g.left&&g.units.length>1){let v=nearest(p);if(v&&!((abs(v.x-p.x)<W/S*.46)&&(abs(v.y-p.y)<H/S*.42))){let a=by(p,v);txt('◆ '+floor(dist(p,v))+'m',W*.5+cos(a)*W*.36,H*.5+sin(a)*H*.32,13,'#ffde7d')}}
+ if(g.br||p.sense){let X=W-61,Y=115;circ(X,Y,50,'#07182ec9');circ(X,Y,g.zone/26,'#ffe494',1);for(let v of g.units)rect(X+v.x/26-2,Y+v.y/26-2,4,4,v===p?'white':v.team?'#ff5555':'cyan');for(let o of g.drops)if(o.tier>=4)txt('★',X+o.x/26,Y+o.y/26,10,'gold')}
+ let f=F[p.fruit],y=H-58,wid=min(62,W/7.3);
+ if(!mobile){txt((f?f.name+(g.br?'':' • M'+mastery(p.fruit)):'Find a fruit')+'   /   '+spirits[d.spirit],W/2,y-9,13);
+ for(let j=0;j<7;j++){let X=W/2+(j-3)*wid,locked=j<5&&(!f||!g.br&&mastery(p.fruit)<unlocks[j]);rect(X-wid*.46,y,wid*.92,48,'#06152ce8');rect(X-wid*.46,y,wid*.92,3,j<5&&f?f.col:'#ffde82');txt(keyName(j+6),X,y+18,12);txt(locked?'M'+unlocks[j]:p.cool[j+2]?p.cool[j+2].toFixed(1):j===6?'Dash':j===5?'Will':f.names[j].split(' ')[0].slice(0,7),X,y+37,11,locked?'#abbacd':'#ffdf87')}}
+ else document.querySelectorAll('.touch button').forEach((el,i)=>{el.textContent=p.cool[i]>.1?p.cool[i].toFixed(1):['Cut','Shot','Q','E','R','F','Ult','Will','Dash'][i]})
+}
+const tabs=['Battle Pass','Skill Tree','Fruit Collection','Inventory','Challenges','Cosmetics','Leaderboards','Settings'],rewards=['Coat','Blade','Aura','Trail','Finisher','Victory','Emote','Banner','Title','Gold','Pearls'],emote=()=>['⚓','★','♥','☠','♛','✦'][(d.wear[6]||0)%6],tint=i=>d.wear[i]?'hsl('+d.wear[i]*137%360+' 78% 58%)':['#e43839','#c1e9fc','#fff','#7befff'][i]||'#ffda82',clock=s=>floor(s/60)+':'+String(floor(s%60)).padStart(2,'0'),keyName=i=>d.bind[i].replace('Key','').replace('Mouse0','LMB').replace('Mouse2','RMB').replace('Digit','');
+function btn(name,action,cl='',off=false){return '<button class="'+cl+'" onclick="'+action+'" '+(off?'disabled':'')+'>'+name+'</button>'}
+function panel(name,body,close=true){toastClear();ui.innerHTML='<div class=veil><div class=panel><div class=row><h2>'+name+'</h2><span class=push></span>'+(close?btn('✕','back()'):'')+'</div>'+body+'</div></div>'}
+function icons(){document.querySelectorAll('canvas.art').forEach(q=>{ctx=q.getContext('2d');let i=+q.dataset.i;if(i>=10)fruitIcon(i-10,12,13,1.4);else if(i===2)fruitIcon(0,12,13,1.45);else if(i===3)ctx.clearRect(0,0,24,24);
+ if(i===3){rect(2,6,20,15,'#ae562e');rect(2,5,20,6,'#ffc455');rect(3,13,18,2,'#ffe58d');rect(10,11,4,6,'#fff5b0')}
+ if(i===1){for(let x of [4,12,20]){line(12,17,x,6,'#eab850',2);rect(x-3,3,6,6,'#ffcf63');rect(x-1,4,3,3,'#fff4bb')}rect(9,15,6,6,'#f5aa40')}
+ if(i===0||i===4){rect(4,3,16,18,'#b36731');rect(6,4,12,15,'#ffdf8a');rect(3,2,18,3,'#efa138');rect(3,18,18,3,'#efa138');if(i===0)skull(12,11,.73);else{line(7,11,11,15,'#8d4821',2);line(11,15,17,8,'#8d4821',2)}}
+ if(i===5){rect(2,10,20,5,'#ffcb63');rect(5,6,14,7,'#303347');rect(7,3,10,10,'#303347');rect(4,14,16,3,'#ee4441');skull(12,10,.6)}
+ if(i===6){rect(2,4,20,8,'#f9b73b');rect(4,6,16,4,'#2b303c');rect(6,3,12,11,'#ffd668');rect(9,14,6,5,'#ed9f31');rect(5,19,14,3,'#ffce61');rect(8,4,3,7,'#fff7c1')}
+ if(i===7){for(let j=0;j<8;j++)rect(9+cos(j*.785)*8,9+sin(j*.785)*8,6,6,'#f5c568');circ(12,12,9,'#ffda84');circ(12,12,4,'#10243b')}
+ if(i===8)skull(12,12,1.25);ctx=c})}
+const icon=i=>'<canvas class=art width=24 height=24 data-i='+i+'></canvas>',nav=i=>btn(icon(i)+tabs[i],"page('"+tabs[i]+"')");
+function home(){binding=-1;g=null;clearInput();screenName='home';save();ui.innerHTML='<header><b style="border-color:'+tint(7)+'">'+icon(8)+' '+(d.wear[8]?'Sea Lord '+d.wear[8]:'Captain')+'</b><b class=push><span style="color:#ffc64b">◉</span> '+d.gold+'</b><b style="color:#91f4ff">◆ '+d.pearls+'</b>'+btn(d.music?'♫':'× ♫','mute()')+'</header><div class=logo><h1>Grand Seas</h1><div class=sub>◆ BATTLE LEGENDS ◆</div>'+btn('⚔ &nbsp; Play PvE<small>Endless Survival</small>','start()','gold')+btn('⚓ &nbsp; Play PvP<small>Battle Royale · Offline Bots</small>',"page('Battle Royale')")+'</div><footer>'+tabs.map((_,i)=>nav(i)).join('')+'</footer>';icons()}
+function back(){binding=-1;if(!g)home();else if(screenName==='Pause')play();else page('Pause')}
+function page(s){binding=-1;unlock();clearInput();save();screenName=s;let b='',p=g?.p;
+ if(s==='Battle Royale')b='<p>40 captains • Offline bots only. Find gear and fruits. Stay inside the ring. All fruit moves unlock on pickup. No saved combat upgrades.</p>'+btn('Solo • 39 bots','start(true)','gold')+' '+btn('Duo • AI crewmate','start(true,true)');
+ if(s==='Pause')b='<p>'+clock(g.time)+' · '+g.kills+' eliminations · '+floor(g.damage)+' damage</p><div class=row>'+btn('Resume','play()','gold')+(!g.br?nav(1)+nav(2)+nav(3):'')+nav(7)+btn('Restart','start(g.br,g.duo)')+btn('End voyage','finish(false)')+'</div>';
+ if(s===tabs[1]){
+ b='<p>'+(g?g.points+' stat points · '+g.tokens+' talent points':'Each survival level grants 3 stat points and 1 talent point. Builds reset each voyage.')+'</p><div class=grid>'+stats.map((v,i)=>'<div class=box>'+v+' '+(g?g.build[i]+' '+btn('+','stat('+i+')','',!g.points):'')+'<br><small>'+['Melee damage','Maximum HP','Armor and energy','Move and attack speed','Will damage','Fruit damage','HP and energy regeneration','Critical chance'][i]+'</small></div>').join('')+'</div>'+(g?btn('Reset stats','g.points+=g.build.reduce((a,b)=>a+b,0);g.build.fill(0);page(tabs[1])'):'');
+ b+='<div class=grid>'+paths.map((v,i)=>'<div class=box><h3>'+v+'</h3>'+talents[i].map((n,j)=>{let k=i+'-'+(j+1);return (j===2?'<div>└─ ◆ ─┘</div>':'')+btn((g?.tree[k]?'✓ ':'')+n,'talent('+i+','+(j+1)+')',j===2?'gold':'',!g||!g.tokens||g.tree[k]||j===2&&!(has(i,1)&&has(i,2)))+' <small>'+desc[i][j]+'</small><br>'}).join('')+'</div>').join('')+'</div><h3>Spiritual mastery • Z</h3><div class=grid>'+spirits.map((n,i)=>'<div class=box>'+btn(n,'d.spirit='+i+';page(tabs[1])',d.spirit===i?'gold':'')+'<p>'+d.sp[i]+' casts</p>'+[['Wider wave','Empower blade','Double shock'],['Longer guard','Shield','Armor pierce'],['Longer sight','Auto evade','Triple evade']][i].map((a,j)=>btn((d.path[i+'-'+j]?'✓ ':'')+a+' · '+[3,10,24][j],'learn('+i+','+j+')','',d.sp[i]<[3,10,24][j]||d.path[i+'-'+j])).join('')+'</div>').join('')+'</div>'}
+ if(s===tabs[2]||s===tabs[3]){
+ b='<p>'+d.gold+' gold · '+(g?'Gear tier '+(g.gear||0)+' · +'+p.weapon+' weapon damage':'Chests unlock fruits permanently. Gear lasts one voyage.')+' · Select a fruit to view abilities and equip.</p><div class=grid>'+F.map((f,i)=>s===tabs[3]&&i&&d.master[i]===undefined?'':btn(icon(10+i)+' <span style="color:'+colors[f.t]+'">'+f.name+'</span><br><small>'+f.cat+' · '+(i&&d.master[i]===undefined?'Undiscovered':'M'+mastery(i))+'</small>','detail('+i+')',d.fruit===i?'chosen':'')).join('')+'</div>'}
+ if(s===tabs[0])b=passPage();
+ if(s===tabs[4])b=challenges();
+ if(s===tabs[5])b='<p>Cosmetic rewards from both pass tracks. Press '+keyName(15)+' to emote.</p><div class=grid>'+rewards.slice(0,9).map((v,i)=>'<div class=box><h3 style="color:'+tint(i)+'">'+v+'</h3>'+[0,...(d.skins[i]||[])].map(k=>btn(k?'Style '+k:'Default','wear('+i+','+k+')',(d.wear[i]||0)===k?'gold':'')).join('')+'</div>').join('')+'</div>';
+ if(s===tabs[6])b='<p>Personal survival records · This browser</p><div class=grid>'+['Wave','Kills','Damage','Seconds'].map((a,i)=>'<div class=box>'+a+' <b>'+d.records[i]+'</b></div>').join('')+'</div><h3>Local runs</h3>'+(!d.runs.length?'Finish a voyage to record a score.':d.runs.slice().sort((a,b)=>b[5]-a[5]||b[1]-a[1]||b[2]-a[2]).slice(0,12).map(a=>'<p>'+a[0]+' • '+(a[5]?'Victory':a[1]?'Wave '+a[1]:'Defeat')+' • '+a[2]+' KOs • '+a[3]+' damage • '+clock(a[4])+'</p>').join(''));
+ if(s===tabs[7])b='<div class=grid>'+['music','sound','fx','shake'].map((v,i)=>'<label class=box>'+['Music','Sound effects','VFX intensity','Screen shake'][i]+'<br><input type=range value='+d[v]+' oninput="d.'+v+'=+this.value;save()"></label>').join('')+'</div><h3>Controls</h3><p>Move with WASD, aim with the mouse. Tap a binding then press a key or mouse button. Touch uses nearest-target aim.</p><div class=grid>'+actions.map((a,i)=>btn(a+' · '+keyName(i),'bind('+i+',this)')).join('')+'</div>'+btn('Reset controls','d.bind=defaults.slice();page(tabs[7])');
+ panel(s,b);icons()
+}
+function stat(i){g.build[i]++;g.points--;page(tabs[1])}
+function talent(i,j){g.tokens--;g.tree[i+'-'+j]=1;page(tabs[1])}
+function learn(i,j){d.path[i+'-'+j]=1;page(tabs[1])}
+function detail(i){let f=F[i],m=mastery(i),ok=!i||d.master[i]!==undefined;panel(f.name,'<p>'+rar[f.t]+' · '+f.cat+' · Mastery '+m+'/600 · '+f.pass+' +'+f.pct+'%</p>'+f.names.map((n,j)=>'<div class=box>'+keyName(j+6)+' • '+n+' — '+['Explosive shot','Fan of shards','Dash burst','Lingering field','Shockwave','Pull','Shield','Chain','Piercing beam','Nova fan'][f.code[j]]+' · '+f.status+' · M'+unlocks[j]+'</div>').join('')+'<h3>Mastery tree</h3><div class=row>'+nodes.map((n,j)=>btn((d.nodes[i+'-'+j]?'✓ ':'')+n+' M'+[3,6,6,25][j]+' • '+(j+1)*50+'g','fruitNode('+i+','+j+')','',!ok||d.nodes[i+'-'+j]||m<[3,6,6,25][j]||d.gold<(j+1)*50||j>0&&!d.nodes[i+'-0']||j===3&&!(d.nodes[i+'-1']&&d.nodes[i+'-2']))).join('')+'</div><p>Reach → Force + Efficiency → Awakening</p>'+btn(ok?'Equip':'Find in treasure','equip('+i+')','gold',!ok)+' '+btn('Collection','page(tabs[2])'))}
+function fruitNode(i,j){d.nodes[i+'-'+j]=1;d.gold-=(j+1)*50;save();detail(i)}
+function equip(i){d.fruit=i;if(g)g.p.fruit=i;page(tabs[2])}
+function wear(i,k){d.wear[i]=k;page(tabs[5])}
+const tasks=['Defeat survival enemies','Clear waves','Use spiritual powers','Open treasure chests','Defeat rival captains','Defeat bosses','Reach wave','Win battle royale','Deal fruit damage','Claim daily rewards'],goals=[150,15,25,10,5,10,50,3,100000,20],period=i=>86400000*(i<5?1:7),epoch=i=>floor(Date.now()/period(i));
+function task(i){let k=epoch(i),q=d.quests[i];if(q?.k!==k)q=d.quests[i]={k,v:0,done:false,target:Math.ceil(goals[i]*[.8,1,1.1][(k+i)%3])};return q}
+function quest(i,n=1){let q=task(i);q.v=min(q.target,i===6?max(q.v,n):q.v+n)}
+function challenges(){return [0,5].map(j=>'<h3>'+(j?'Weekly':'Daily')+' · <span id=timer'+j+'></span></h3><div class=grid>'+tasks.slice(j,j+5).map((a,k)=>{let i=j+k,q=task(i);return '<div class=box>'+a+'<progress value='+q.v+' max='+q.target+'></progress>'+floor(q.v)+' / '+q.target+'<br>'+btn(q.done?'Claimed':'Claim '+(j?800:150)+' XP + '+(j?80:20)+' ◆','claim('+i+')','',q.done||q.v<q.target)+'</div>'}).join('')+'</div>').join('')}
+function claim(i){let q=task(i);if(q.done||q.v<q.target)return;q.done=true;d.xp+=i<5?150:800;d.pearls+=i<5?20:80;if(i<5)quest(9);page(tabs[4])}
+function season(){let k=floor(Date.now()/7776000000);if(d.season!==k){d.season=k;d.xp=0;d.premium=false;d.claimed={}}}
+function passPage(){season();return '<p>Season '+d.season+' • '+floor(d.xp)+' XP · '+d.pearls+' ◆ · '+Math.ceil(((d.season+1)*7776000000-Date.now())/86400000)+' days left</p>'+btn(d.premium?'Premium active':'Unlock premium • 200 ◆','d.pearls-=200;d.premium=true;page(tabs[0])','gold',d.premium||d.pearls<200)+'<p>Earn pearls through challenges. Premium contains cosmetics only.</p>'+Array.from({length:100},(_,i)=>'<div class="row box">Tier '+(i+1)+' · '+(i+1)*150+' XP '+[0,1].map(j=>btn((d.claimed[2*i+j]?'✓ ':'')+(j?'Premium':'Free')+' · '+rewards[i%(j?9:11)],'redeem('+i+','+j+')','',d.claimed[2*i+j]||d.xp<(i+1)*150||j&&!d.premium)).join('')+'</div>').join('')}
+function redeem(i,j){let k=i%(j?9:11);d.claimed[i*2+j]=1;if(k===9)d.gold+=100;else if(k===10)d.pearls+=30;else(d.skins[k]??=[]).push(i*2+j+1);let y=document.querySelector('.panel').scrollTop;page(tabs[0]);document.querySelector('.panel').scrollTop=y}
+let audio,beat=0,nextNote=0;
+function unlock(){try{audio??=new AudioContext();if(audio.state==='suspended')audio.resume()}catch{}}
+function sound(freq,len,music=false,type='triangle',delay=0){if(!audio||!(music?d.music:d.sound))return;let o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime+delay;o.type=type;o.frequency.setValueAtTime(freq,t);if(!music)o.frequency.exponentialRampToValueAtTime(freq*.35,t+len);v.gain.setValueAtTime((music?d.music*.0009:d.sound*.0017),t);v.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(v);v.connect(audio.destination);o.start(t);o.stop(t+len)}
+function music(){if(!audio||!d.music||audio.currentTime<nextNote)return;let boss=g?.units.some(u=>u.boss),i=beat++%16,a=screenName==='Victory'?[0,4,7,12,16,12,7,12]:screenName==='Defeat'?[7,3,0,-5]:g?.br?[0,7,3,2,0,10,7,5]:[0,3,7,10,12,7,5,3,5,8,12,15,14,10,7,5],t=boss?.135:g?.br?.17:g?max(.155,.25-g.wave*.004):.31;nextNote=audio.currentTime+t;sound(220*2**(a[i%a.length]/12),t*1.7,true,i%4?'triangle':'sawtooth');if(i%4===0)sound([110,87,98,82][i/4|0],t*4,true);if(g&&i%(boss?2:4)===0)sound(55,.18,true,'square')}
+function mute(){unlock();d.music=d.music?0:35;home()}
+let binding=-1;
+function bind(i,el){binding=i;el.textContent='Press key…'}
+function input(code,down){if(binding>=0&&down){let j=d.bind.indexOf(code);if(j>=0)d.bind[j]=d.bind[binding];d.bind[binding]=code;binding=-1;page(tabs[7]);return}
+ let i=d.bind.indexOf(code);if(down&&code==='Enter'&&g?.over){start(g.br,g.duo);return}
+ if(down&&i===14){if(screenName==='play')page('Pause');else if(!['upgrade','home','Victory','Defeat'].includes(screenName))back();return}
+ if(i===13&&down&&g&&!g.br&&!g.over&&screenName!=='upgrade'){screenName===tabs[1]?play():page(tabs[1]);return}
+ if(screenName==='play'&&i>=0){keys[i]=down;if(i===15&&down)g.p.msg=2}}
+onkeydown=e=>{if(d.bind.includes(e.code)||binding>=0)e.preventDefault();if(!e.repeat)input(e.code,true)};onkeyup=e=>{if(d.bind.indexOf(e.code)<6)input(e.code,false)};
+oncontextmenu=e=>e.preventDefault();onpointermove=e=>{if(e.pointerType==='mouse'){mx=e.clientX;my=e.clientY}};
+onpointerdown=e=>{unlock();if(e.target===cv||binding>=0)input('Mouse'+e.button,true)};onpointerup=e=>{if(d.bind.indexOf('Mouse'+e.button)<6)input('Mouse'+e.button,false)};
+onblur=()=>{clearInput();if(screenName==='play')page('Pause')};
+function touch(){ui.insertAdjacentHTML('beforeend','<div class=pad><i></i></div><div class=touch>'+Array.from({length:9},()=>'<button></button>').join('')+'</div>');let q=document.querySelector('.pad');q.onpointerdown=e=>{q.setPointerCapture(e.pointerId);drag(e)};function drag(e){let b=q.getBoundingClientRect(),x=e.clientX-b.left-56,y=e.clientY-b.top-56,n=max(35,hypot(x,y));joy=[x/n,y/n];q.firstChild.style.transform='translate('+35*x/n+'px,'+35*y/n+'px)'}q.onpointermove=e=>{if(q.hasPointerCapture(e.pointerId))drag(e)};q.onlostpointercapture=()=>{joy=[0,0];q.firstChild.style.transform='none'};document.querySelectorAll('.touch button').forEach((el,i)=>{el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);keys[i+4]=true};el.onlostpointercapture=()=>{if(i<2)keys[i+4]=false}})}
+let then=performance.now(),acc=0;
+function loop(now){let dt=min(.1,(now-then)/1000);then=now;T+=dt;music();
+ if(screenName==='play'){if(g.stop>0)g.stop-=dt;else{acc+=dt;while(acc>=1/60&&screenName==='play'){tick(1/60);acc-=1/60}}}
+ if(g)draw();else menu();
+ if(screenName==='Victory'&&d.wear[5])for(let i=0;i<65;i++)rect(i*113%W,(T*100+i*47)%H,5,9,tint(5));if(screenName===tabs[4])for(let i of [0,5]){let s=floor((period(i)-Date.now()%period(i))/1000);$('timer'+i).textContent=floor(s/3600)+'h '+clock(s%3600)}
+ requestAnimationFrame(loop)}
+season();home();requestAnimationFrame(loop)
+</script></html>
